@@ -39,7 +39,7 @@ export function AgentStatus({
   onProviderChange,
   workerOnline,
 }: AgentStatusProps) {
-  const badge = PHASE_LABELS[phase];
+  const badge = PHASE_LABELS[phase] ?? PHASE_LABELS.idle;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1e3a52] bg-[#10212f] px-4 py-2 text-xs">

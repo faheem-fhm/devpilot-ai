@@ -381,6 +381,10 @@ export default function WorkspacePage() {
   async function handleApprove(approved: boolean) {
     if (!currentTaskId) return;
     setAwaitingApproval(false);
+    if (!approved) {
+      setRunning(false);
+      setPhase("rejected");
+    }
     setStatusText(approved ? "Approved — executing coder..." : "Rejected");
     await fetch("/api/agent/approve", {
       method: "POST",
