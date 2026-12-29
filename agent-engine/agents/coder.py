@@ -121,6 +121,98 @@ async def run_coder(
             },
         ]
         test_cmd = "python -m unittest discover -s tests -v"
+    elif "calculator" in lower or "math" in lower:
+        ops = [
+            {
+                "tool": "create_file",
+                "path": "calculator.py",
+                "content": (
+                    '"""Safe arithmetic calculator module."""\n\n\n'
+                    "def add(a: float, b: float) -> float:\n"
+                    "    return a + b\n\n\n"
+                    "def subtract(a: float, b: float) -> float:\n"
+                    "    return a - b\n\n\n"
+                    "def multiply(a: float, b: float) -> float:\n"
+                    "    return a * b\n\n\n"
+                    "def divide(a: float, b: float) -> float:\n"
+                    "    if b == 0:\n"
+                    '        raise ValueError("Cannot divide by zero")\n'
+                    "    return a / b\n"
+                ),
+            },
+            {
+                "tool": "create_file",
+                "path": "tests/test_calculator.py",
+                "content": (
+                    "import unittest\n"
+                    "from calculator import add, divide, multiply, subtract\n\n\n"
+                    "class TestCalculator(unittest.TestCase):\n"
+                    "    def test_operations(self) -> None:\n"
+                    "        self.assertEqual(add(2, 3), 5)\n"
+                    "        self.assertEqual(subtract(10, 4), 6)\n"
+                    "        self.assertEqual(multiply(3, 4), 12)\n"
+                    "        self.assertEqual(divide(8, 2), 4)\n\n"
+                    "    def test_divide_by_zero(self) -> None:\n"
+                    "        with self.assertRaises(ValueError):\n"
+                    "            divide(5, 0)\n\n\n"
+                    'if __name__ == "__main__":\n'
+                    "    unittest.main()\n"
+                ),
+            },
+        ]
+        test_cmd = "python -m unittest discover -s tests -v"
+    elif "todo" in lower or "task" in lower:
+        ops = [
+            {
+                "tool": "create_file",
+                "path": "todo_service.py",
+                "content": (
+                    '"""Task & Todo manager service."""\n'
+                    "from dataclasses import dataclass, field\n\n\n"
+                    "@dataclass\n"
+                    "class TodoItem:\n"
+                    "    id: int\n"
+                    "    title: str\n"
+                    "    completed: bool = False\n\n\n"
+                    "class TodoManager:\n"
+                    "    def __init__(self) -> None:\n"
+                    "        self._items: dict[int, TodoItem] = {}\n"
+                    "        self._next_id = 1\n\n"
+                    "    def add(self, title: str) -> TodoItem:\n"
+                    "        if not title.strip():\n"
+                    '            raise ValueError("title is required")\n'
+                    "        item = TodoItem(id=self._next_id, title=title.strip())\n"
+                    "        self._items[item.id] = item\n"
+                    "        self._next_id += 1\n"
+                    "        return item\n\n"
+                    "    def complete(self, item_id: int) -> TodoItem:\n"
+                    "        if item_id not in self._items:\n"
+                    '            raise KeyError(f"Todo {item_id} not found")\n'
+                    "        self._items[item_id].completed = True\n"
+                    "        return self._items[item_id]\n\n"
+                    "    def list_all(self) -> list[TodoItem]:\n"
+                    "        return list(self._items.values())\n"
+                ),
+            },
+            {
+                "tool": "create_file",
+                "path": "tests/test_todo.py",
+                "content": (
+                    "import unittest\n"
+                    "from todo_service import TodoManager\n\n\n"
+                    "class TestTodoManager(unittest.TestCase):\n"
+                    "    def test_add_and_complete(self) -> None:\n"
+                    "        mgr = TodoManager()\n"
+                    '        item = mgr.add("Write unit tests")\n'
+                    "        self.assertFalse(item.completed)\n"
+                    "        mgr.complete(item.id)\n"
+                    "        self.assertTrue(mgr.list_all()[0].completed)\n\n\n"
+                    'if __name__ == "__main__":\n'
+                    "    unittest.main()\n"
+                ),
+            },
+        ]
+        test_cmd = "python -m unittest discover -s tests -v"
     elif "edit" in lower or "update" in lower or "fix" in lower:
         target = next(iter(file_snapshots.keys()), "main.py")
         existing = file_snapshots.get(target, 'def greet(name: str) -> str:\n    return f"Hello, {name}!"\n')

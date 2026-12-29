@@ -347,9 +347,15 @@ export default function WorkspacePage() {
               setStatusText("Task completed and verified.");
               await refreshFiles();
               await refreshCheckpoints();
+              const diffs = (ev.data.diffs as { path: string }[] | undefined) ?? [];
               const fileList = (ev.data.files as WorkspaceFile[] | undefined) ?? [];
-              if (fileList.length > 0) {
-                await openFile(fileList[0].path);
+              const preferred =
+                diffs.find((d) => !d.path.endsWith(".md") && d.path !== ".gitignore")?.path ??
+                diffs[0]?.path ??
+                fileList.find((f) => f.path !== ".gitignore" && f.path !== "README.md")?.path ??
+                fileList[0]?.path;
+              if (preferred) {
+                await openFile(preferred);
               }
               setMessages((prev) => [
                 ...prev,
