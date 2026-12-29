@@ -266,6 +266,33 @@ export default function WorkspacePage() {
 
             if (ev.type === "status") {
               setStatusText(String(ev.data.message ?? ""));
+            } else if (ev.type === "classification") {
+              const tc = String(ev.data.task_class ?? "GENERATE");
+              const route = String(ev.data.route ?? "CODING");
+              setStatusText(`Classified: ${tc} → ${route}`);
+              setMessages((prev) => [
+                ...prev,
+                {
+                  id: crypto.randomUUID(),
+                  role: "system",
+                  content: `Intent: ${String(ev.data.intent ?? "")} · Route: ${tc} → ${route}`,
+                  timestamp: new Date().toLocaleTimeString(),
+                },
+              ]);
+            } else if (ev.type === "validation") {
+              const passed = Boolean(ev.data.passed);
+              const count = Number(ev.data.checked_count ?? 0);
+              setMessages((prev) => [
+                ...prev,
+                {
+                  id: crypto.randomUUID(),
+                  role: "system",
+                  content: passed
+                    ? `Code Validator: Passed (${count} file${count === 1 ? "" : "s"} checked — syntax, paths, secrets).`
+                    : `Code Validator: Issues found — ${(ev.data.issues as string[] | undefined)?.join("; ")}`,
+                  timestamp: new Date().toLocaleTimeString(),
+                },
+              ]);
             } else if (ev.type === "plan") {
               const plan = ev.data.plan as AgentPlan;
               setMessages((prev) => [
@@ -316,7 +343,7 @@ export default function WorkspacePage() {
                 },
               ]);
             } else if (ev.type === "completed") {
-              setPhase("summary");
+              setPhase("final_response");
               setStatusText("Task completed and verified.");
               await refreshFiles();
               await refreshCheckpoints();

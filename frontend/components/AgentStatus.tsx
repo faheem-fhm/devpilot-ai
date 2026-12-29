@@ -15,12 +15,17 @@ interface AgentStatusProps {
 
 const PHASE_LABELS: Record<AgentPhase, { label: string; color: string }> = {
   idle: { label: "Ready", color: "text-[#8ba5bc] bg-[#162b3d] border-[#1e3a52]" },
+  intent_detection: { label: "Intent Detection", color: "text-[#22c3e6] bg-[#22c3e6]/10 border-[#22c3e6]/40" },
+  task_classification: { label: "Classified", color: "text-[#22c3e6] bg-[#22c3e6]/10 border-[#22c3e6]/40" },
   planner: { label: "Planner", color: "text-[#22c3e6] bg-[#22c3e6]/10 border-[#22c3e6]/40" },
   approval_gate: { label: "Approval Gate", color: "text-[#ffb020] bg-[#ffb020]/10 border-[#ffb020]/40" },
-  coder: { label: "Coder", color: "text-[#22c3e6] bg-[#22c3e6]/10 border-[#22c3e6]/40" },
-  sandbox: { label: "Sandbox", color: "text-[#3ddc97] bg-[#3ddc97]/10 border-[#3ddc97]/40" },
-  debugger: { label: "Debugger", color: "text-[#ffb020] bg-[#ffb020]/10 border-[#ffb020]/40" },
-  summary: { label: "Verified", color: "text-[#3ddc97] bg-[#3ddc97]/10 border-[#3ddc97]/40" },
+  coding: { label: "Generate → Coding", color: "text-[#22c3e6] bg-[#22c3e6]/10 border-[#22c3e6]/40" },
+  fix_code: { label: "Debug → Fix Code", color: "text-[#ffb020] bg-[#ffb020]/10 border-[#ffb020]/40" },
+  analysis: { label: "Explain → Analysis", color: "text-[#22c3e6] bg-[#22c3e6]/10 border-[#22c3e6]/40" },
+  code_validator: { label: "Code Validator", color: "text-[#3ddc97] bg-[#3ddc97]/10 border-[#3ddc97]/40" },
+  execution_engine: { label: "Execution Engine", color: "text-[#22c3e6] bg-[#22c3e6]/10 border-[#22c3e6]/40" },
+  test_verification: { label: "Test & Verify", color: "text-[#3ddc97] bg-[#3ddc97]/10 border-[#3ddc97]/40" },
+  final_response: { label: "Verified", color: "text-[#3ddc97] bg-[#3ddc97]/10 border-[#3ddc97]/40" },
   rejected: { label: "Rejected", color: "text-[#ff5c5c] bg-[#ff5c5c]/10 border-[#ff5c5c]/40" },
   failed: { label: "Failed", color: "text-[#ff5c5c] bg-[#ff5c5c]/10 border-[#ff5c5c]/40" },
 };

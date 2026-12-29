@@ -61,11 +61,16 @@ export interface ChatMessage {
 
 export type AgentPhase =
   | "idle"
+  | "intent_detection"
+  | "task_classification"
   | "planner"
   | "approval_gate"
-  | "coder"
-  | "sandbox"
-  | "debugger"
-  | "summary"
+  | "coding"
+  | "fix_code"
+  | "analysis"
+  | "code_validator"
+  | "execution_engine"
+  | "test_verification"
+  | "final_response"
   | "rejected"
   | "failed";

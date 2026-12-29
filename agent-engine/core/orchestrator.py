@@ -1,18 +1,26 @@
 """
 Controlled Agent Orchestrator for DevPilot AI:
-Planner -> Approval Gate -> Coder -> Validate Tool Call -> Sandbox Execution -> Debugger (bounded) -> Summary & Checkpoint.
+User Question
+  -> Intent Detection
+  -> Task Classification (GENERATE -> CODING | DEBUG -> FIX CODE | EXPLAIN -> ANALYSIS)
+  -> Code Validator
+  -> Execution Engine
+  -> Test & Verification (with bounded Debugger retry)
+  -> Final Response & Git Checkpoint
 """
 from __future__ import annotations
 
 import asyncio
-import os
 import time
 from pathlib import Path
 from typing import Any
 
+from agents.classifier import detect_intent_and_classify
 from agents.coder import run_coder
 from agents.debugger import run_debugger
+from agents.explainer import run_analysis
 from agents.planner import run_planner
+from agents.validator import validate_operations
 from core.state import AgentTaskState
 from sandbox.executor import run_in_sandbox
 from tools.filesystem import WorkspaceFS
@@ -31,19 +39,86 @@ async def execute_agent_loop(
     max_retries = 2
 
     try:
-        # 1. PLANNER
+        # 1. INTENT DETECTION & TASK CLASSIFICATION
+        task.status = "classifying"
+        task.phase = "intent_detection"
+        task.step_count += 1
+        task.emit("status", {"message": "Detecting user intent and classifying task..."})
+
+        existing_files = fs.list_files()
+        classification = await detect_intent_and_classify(task.prompt, existing_files, provider, model)
+        task_class = classification["task_class"]  # GENERATE | DEBUG | EXPLAIN
+        route = classification["route"]            # CODING | FIX CODE | ANALYSIS
+
+        task.phase = "task_classification"
+        task.emit("classification", classification)
+
+        # Read workspace snapshots for context
+        snapshots: dict[str, str] = {}
+        for item in existing_files[:8]:
+            try:
+                snapshots[item["path"]] = fs.read_file(item["path"])
+            except Exception:
+                pass
+
+        # BRANCH C: EXPLAIN -> ANALYSIS (read-only, no destructive edits)
+        if task_class == "EXPLAIN":
+            task.status = "analyzing"
+            task.phase = "analysis"
+            task.step_count += 1
+            task.emit("status", {"message": "Running code analysis on workspace files..."})
+
+            analysis, used_provider = await run_analysis(task.prompt, snapshots, provider, model)
+            task.provider_used = used_provider
+
+            # CODE VALIDATOR (syntax check on existing workspace files)
+            task.phase = "code_validator"
+            task.step_count += 1
+            existing_ops = [{"tool": "create_file", "path": p, "content": c} for p, c in snapshots.items()]
+            validation = validate_operations(existing_ops, fs)
+            task.emit("validation", validation)
+
+            # TEST & VERIFICATION (run existing tests if present)
+            has_tests = any("test" in f["path"] for f in existing_files)
+            if has_tests:
+                task.phase = "test_verification"
+                task.step_count += 1
+                task.emit("status", {"message": "Running existing tests for verification..."})
+                exec_res = run_in_sandbox(workspace, "python -m unittest discover -s tests -v", timeout_seconds=30)
+                task.emit("terminal", exec_res)
+
+            findings_text = "\n".join(f"- {item}" for item in analysis.get("findings", []))
+            final_msg = f"{analysis.get('summary', '')}\n\n{findings_text}".strip()
+
+            git_info = git_status_and_diff(workspace)
+            task.status = "completed"
+            task.phase = "final_response"
+            task.emit(
+                "completed",
+                {
+                    "summary": final_msg,
+                    "classification": classification,
+                    "validation": validation,
+                    "checkpoints": git_info["checkpoints"],
+                    "files": fs.list_files(),
+                    "diffs": [],
+                },
+            )
+            return
+
+        # BRANCH A & B: GENERATE -> CODING | DEBUG -> FIX CODE
+        # 2. PLANNER
         task.status = "planning"
         task.phase = "planner"
         task.step_count += 1
-        task.emit("status", {"message": "Analyzing requirements and workspace files..."})
+        task.emit("status", {"message": f"Planning {route} workflow..."})
 
-        existing_files = fs.list_files()
         plan, used_provider = await run_planner(task.prompt, existing_files, provider, model)
         task.provider_used = used_provider
         task.plan = plan
-        task.emit("plan", {"plan": plan, "provider": used_provider})
+        task.emit("plan", {"plan": plan, "provider": used_provider, "classification": classification})
 
-        # 2. APPROVAL GATE (for consequential actions)
+        # 3. APPROVAL GATE (for consequential actions)
         if plan.get("requires_approval", True) and not auto_approve:
             task.status = "awaiting_approval"
             task.phase = "approval_gate"
@@ -69,27 +144,27 @@ async def execute_agent_loop(
                 task.close_stream()
                 return
 
-        # Create pre-edit git checkpoint for instant rollback
         pre_ckpt = create_checkpoint(workspace, f"pre-agent: {task.prompt[:60]}")
         task.emit("checkpoint", {"checkpoint": pre_ckpt, "kind": "pre-edit"})
 
-        # 3. CODER
+        # 4. CODING / FIX CODE
         task.status = "coding"
-        task.phase = "coder"
+        task.phase = "fix_code" if task_class == "DEBUG" else "coding"
         task.step_count += 1
-        task.emit("status", {"message": "Generating validated file operations..."})
-
-        snapshots: dict[str, str] = {}
-        for item in existing_files[:8]:
-            try:
-                snapshots[item["path"]] = fs.read_file(item["path"])
-            except Exception:
-                pass
+        task.emit("status", {"message": f"Executing {route} stage..."})
 
         coder_out, _ = await run_coder(task.prompt, plan, snapshots, provider, model)
         operations: list[dict[str, Any]] = coder_out.get("operations", [])
 
-        # 4. VALIDATE & EXECUTE TOOL CALLS
+        # 5. CODE VALIDATOR (syntax, path safety, secret-leak check BEFORE execution)
+        task.phase = "code_validator"
+        task.step_count += 1
+        task.emit("status", {"message": "Validating generated code (syntax, paths, secrets)..."})
+        validation = validate_operations(operations, fs)
+        task.emit("validation", validation)
+
+        # 6. EXECUTION ENGINE (apply validated file operations)
+        task.phase = "execution_engine"
         for op in operations:
             if task.step_count >= task.max_steps:
                 task.emit("warning", {"message": f"Reached MAX_AGENT_STEPS ({task.max_steps}). Stopping tool execution."})
@@ -124,16 +199,16 @@ async def execute_agent_loop(
                 task.tool_logs.append(log_entry)
                 task.emit("tool_result", log_entry)
 
-        # 5. SANDBOX EXECUTION & BOUNDED DEBUGGER LOOP
+        # 7. TEST & VERIFICATION (+ bounded DEBUG retry)
         test_cmd = coder_out.get("test_command") or plan.get("test_command") or ""
         if test_cmd:
             for attempt in range(max_retries + 1):
                 if task.step_count >= task.max_steps:
                     break
                 task.status = "testing"
-                task.phase = "sandbox"
+                task.phase = "test_verification"
                 task.step_count += 1
-                task.emit("status", {"message": f"Running in isolated sandbox: {test_cmd}"})
+                task.emit("status", {"message": f"Test & Verification in sandbox: {test_cmd}"})
 
                 exec_res = run_in_sandbox(workspace, test_cmd, timeout_seconds=30)
                 task.tool_logs.append(
@@ -152,9 +227,9 @@ async def execute_agent_loop(
 
                 if attempt < max_retries:
                     task.status = "debugging"
-                    task.phase = "debugger"
+                    task.phase = "fix_code"
                     task.retry_count += 1
-                    task.emit("status", {"message": f"Tests failed (exit {exec_res['exit_code']}). Running Debugger (retry {attempt + 1}/{max_retries})..."})
+                    task.emit("status", {"message": f"Verification failed (exit {exec_res['exit_code']}). Running Fix Code (retry {attempt + 1}/{max_retries})..."})
 
                     current_snaps = {}
                     for item in fs.list_files()[:6]:
@@ -182,15 +257,17 @@ async def execute_agent_loop(
                             task.emit("tool_result", {"tool": "debugger_patch", "path": dop["path"], "outcome": "success", "diff": dres.get("diff", "")})
                     test_cmd = dbg_out.get("retry_command") or test_cmd
 
-        # 6. FINAL CHECKPOINT & DIFF SUMMARY
+        # 8. FINAL RESPONSE & CHECKPOINT
         post_ckpt = create_checkpoint(workspace, f"agent: {task.prompt[:60]}")
         git_info = git_status_and_diff(workspace)
         task.status = "completed"
-        task.phase = "summary"
+        task.phase = "final_response"
         task.emit(
             "completed",
             {
-                "summary": coder_out.get("notes", "Task completed."),
+                "summary": coder_out.get("notes", "Task completed and verified."),
+                "classification": classification,
+                "validation": validation,
                 "checkpoint": post_ckpt,
                 "checkpoints": git_info["checkpoints"],
                 "files": fs.list_files(),
