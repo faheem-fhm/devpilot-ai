@@ -27,6 +27,7 @@ export const fileWriteSchema = z.object({
 export const sandboxExecSchema = z.object({
   projectId: projectIdSchema,
   command: z.string().min(1).max(400),
+  stdinData: z.string().max(16_000).optional(),
 });
 
 // Simple in-memory sliding-window rate limiter per IP

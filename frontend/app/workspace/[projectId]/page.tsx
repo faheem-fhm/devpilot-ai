@@ -138,13 +138,13 @@ export default function WorkspacePage() {
     }
   }
 
-  async function handleRunCommand(command: string) {
+  async function handleRunCommand(command: string, stdinData?: string) {
     setTerminalRunning(true);
     try {
       const res = await fetch("/api/terminal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, command }),
+        body: JSON.stringify({ projectId, command, stdinData }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -474,10 +474,11 @@ export default function WorkspacePage() {
               onToggleDiff={() => setDiffMode((v) => !v)}
             />
           </div>
-          <div className="h-56 shrink-0 overflow-hidden">
+          <div className="h-64 shrink-0 overflow-hidden">
             <TerminalPanel
               logs={terminalLogs}
               checkpoints={checkpoints}
+              activePath={activePath}
               onRunCommand={handleRunCommand}
               onRestoreCheckpoint={handleRestoreCheckpoint}
               running={terminalRunning}

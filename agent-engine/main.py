@@ -94,6 +94,7 @@ class SandboxExecRequest(BaseModel):
     project_id: str
     command: str
     timeout_seconds: int = 30
+    stdin_data: str | None = Field(default=None, max_length=16000)
 
 
 class CheckpointRequest(BaseModel):
@@ -202,7 +203,7 @@ async def write_workspace_file(req: FileWriteRequest) -> dict[str, Any]:
 async def exec_sandbox(req: SandboxExecRequest) -> dict[str, Any]:
     ws = get_workspace(req.project_id)
     try:
-        return run_in_sandbox(ws, req.command, req.timeout_seconds)
+        return run_in_sandbox(ws, req.command, req.timeout_seconds, req.stdin_data)
     except CommandSecurityError as exc:
         raise HTTPException(status_code=403, detail=str(exc))
 

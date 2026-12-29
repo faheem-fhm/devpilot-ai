@@ -137,7 +137,17 @@ async def run_coder(
                     "def divide(a: float, b: float) -> float:\n"
                     "    if b == 0:\n"
                     '        raise ValueError("Cannot divide by zero")\n'
-                    "    return a / b\n"
+                    "    return a / b\n\n\n"
+                    'if __name__ == "__main__":\n'
+                    "    import sys\n"
+                    "    raw = sys.stdin.read().strip()\n"
+                    "    if raw:\n"
+                    "        parts = raw.split()\n"
+                    "        x, y = float(parts[0]), float(parts[1]) if len(parts) > 1 else 2.0\n"
+                    "    else:\n"
+                    "        x, y = 12.0, 4.0\n"
+                    '    print(f"Inputs: a={x}, b={y}")\n'
+                    '    print(f"add={add(x, y)}, sub={subtract(x, y)}, mul={multiply(x, y)}, div={divide(x, y)}")\n'
                 ),
             },
             {

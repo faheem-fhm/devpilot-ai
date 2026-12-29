@@ -1,13 +1,14 @@
 "use client";
 
-import { CheckCircle2, History, Play, RotateCcw, Terminal, XCircle } from "lucide-react";
+import { CheckCircle2, History, Keyboard, Play, RotateCcw, Terminal, XCircle } from "lucide-react";
 import { useState } from "react";
 import type { CheckpointItem, TerminalEntry } from "@/types/devpilot";
 
 interface TerminalPanelProps {
   logs: TerminalEntry[];
   checkpoints: CheckpointItem[];
-  onRunCommand: (cmd: string) => Promise<void>;
+  activePath: string | null;
+  onRunCommand: (cmd: string, stdinData?: string) => Promise<void>;
   onRestoreCheckpoint: (hash: string) => Promise<void>;
   running: boolean;
 }
@@ -15,18 +16,35 @@ interface TerminalPanelProps {
 export function TerminalPanel({
   logs,
   checkpoints,
+  activePath,
   onRunCommand,
   onRestoreCheckpoint,
   running,
 }: TerminalPanelProps) {
   const [tab, setTab] = useState<"terminal" | "checkpoints">("terminal");
   const [cmdInput, setCmdInput] = useState("python -m unittest discover -s tests -v");
+  const [showStdin, setShowStdin] = useState(true);
+  const [stdinData, setStdinData] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!cmdInput.trim() || running) return;
-    await onRunCommand(cmdInput.trim());
+    await onRunCommand(cmdInput.trim(), stdinData.trim() ? stdinData : undefined);
   }
+
+  async function handleRunActiveFile() {
+    if (!activePath || running) return;
+    const cmd = activePath.endsWith(".py")
+      ? `python ${activePath}`
+      : activePath.endsWith(".js")
+        ? `node ${activePath}`
+        : null;
+    if (!cmd) return;
+    setCmdInput(cmd);
+    await onRunCommand(cmd, stdinData.trim() ? stdinData : undefined);
+  }
+
+  const canRunActive = Boolean(activePath && (activePath.endsWith(".py") || activePath.endsWith(".js")));
 
   return (
     <div className="flex h-full flex-col border-t border-[#1e3a52] bg-[#0b1926]">
@@ -56,13 +74,38 @@ export function TerminalPanel({
 
         {tab === "terminal" && (
           <form onSubmit={handleSubmit} className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowStdin((v) => !v)}
+              title="Toggle User Input (stdin)"
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border px-2 py-1 font-mono text-[11px] transition ${
+                showStdin
+                  ? "border-[#22c3e6]/60 bg-[#22c3e6]/10 text-[#22c3e6]"
+                  : "border-[#1e3a52] bg-[#07131f] text-[#8ba5bc] hover:text-[#e1ecf5]"
+              }`}
+            >
+              <Keyboard className="h-3 w-3" />
+              Input
+            </button>
             <input
               type="text"
               value={cmdInput}
               onChange={(e) => setCmdInput(e.target.value)}
-              placeholder="Allowlisted command (e.g. pytest, python main.py)"
+              placeholder="Allowlisted command (e.g. python calculator.py)"
               className="min-w-0 flex-1 max-w-xs rounded border border-[#1e3a52] bg-[#07131f] px-2.5 py-1 font-mono text-xs text-[#e1ecf5] placeholder-[#5d7992] focus:border-[#22c3e6] focus:outline-none"
             />
+            {canRunActive && (
+              <button
+                type="button"
+                disabled={running}
+                onClick={handleRunActiveFile}
+                title={`Run ${activePath}`}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-[#3ddc97]/60 bg-[#3ddc97]/15 px-2.5 py-1 font-mono text-xs font-medium text-[#3ddc97] transition hover:bg-[#3ddc97]/25 disabled:opacity-50"
+              >
+                <Play className="h-3 w-3 shrink-0" />
+                Run File
+              </button>
+            )}
             <button
               type="submit"
               disabled={running}
@@ -75,11 +118,27 @@ export function TerminalPanel({
         )}
       </div>
 
+      {tab === "terminal" && showStdin && (
+        <div className="flex items-center gap-2 border-b border-[#1e3a52] bg-[#07131f] px-3 py-1.5">
+          <label htmlFor="sandbox-stdin" className="shrink-0 font-mono text-[11px] text-[#8ba5bc]">
+            User Input (stdin):
+          </label>
+          <input
+            id="sandbox-stdin"
+            type="text"
+            value={stdinData}
+            onChange={(e) => setStdinData(e.target.value)}
+            placeholder="Optional input passed to program (e.g. 15 5)"
+            className="min-w-0 flex-1 rounded border border-[#1e3a52] bg-[#0b1926] px-2.5 py-1 font-mono text-xs text-[#e1ecf5] placeholder-[#5d7992] focus:border-[#22c3e6] focus:outline-none"
+          />
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto p-3 font-mono text-xs">
         {tab === "terminal" ? (
           logs.length === 0 ? (
             <p className="text-[#5d7992]">
-              Sandbox ready. Approved commands run in an isolated environment with secrets stripped and timeouts enforced.
+              Sandbox ready. Enter optional User Input above and click Run File or Run to see live program output.
             </p>
           ) : (
             <div className="space-y-3">

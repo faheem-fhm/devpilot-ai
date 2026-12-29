@@ -44,6 +44,7 @@ def run_in_sandbox(
     workspace: Path,
     command: str,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
+    stdin_data: str | None = None,
 ) -> dict[str, Any]:
     parts = validate_command(command)
     timeout = max(1, min(timeout_seconds, 120))
@@ -92,6 +93,7 @@ def run_in_sandbox(
             exec_cmd,
             cwd=cwd,
             env=env,
+            input=stdin_data[:16_000] if stdin_data is not None else None,
             capture_output=True,
             text=True,
             timeout=timeout,

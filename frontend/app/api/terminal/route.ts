@@ -20,6 +20,7 @@ export async function POST(req: NextRequest) {
       project_id: parsed.data.projectId,
       command: parsed.data.command,
       timeout_seconds: 30,
+      stdin_data: parsed.data.stdinData,
     }),
   });
   const data = await res.json().catch(() => ({}));
