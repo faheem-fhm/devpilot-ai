@@ -48,64 +48,71 @@ export function TerminalPanel({
 
   return (
     <div className="flex h-full flex-col border-t border-[#1e3a52] bg-[#0b1926]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e3a52] bg-[#10212f] px-3 py-1.5">
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setTab("terminal")}
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1 font-mono text-xs transition ${
-              tab === "terminal" ? "bg-[#162b3d] text-[#22c3e6]" : "text-[#8ba5bc] hover:text-[#e1ecf5]"
-            }`}
-          >
-            <Terminal className="h-3.5 w-3.5 shrink-0" />
-            <span>Terminal ({logs.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("checkpoints")}
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1 font-mono text-xs transition ${
-              tab === "checkpoints" ? "bg-[#162b3d] text-[#22c3e6]" : "text-[#8ba5bc] hover:text-[#e1ecf5]"
-            }`}
-          >
-            <History className="h-3.5 w-3.5 shrink-0" />
-            <span>Checkpoints ({checkpoints.length})</span>
-          </button>
+      <div className="flex flex-col gap-1.5 border-b border-[#1e3a52] bg-[#10212f] px-3 py-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setTab("terminal")}
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1 font-mono text-xs transition ${
+                tab === "terminal" ? "bg-[#162b3d] text-[#22c3e6]" : "text-[#8ba5bc] hover:text-[#e1ecf5]"
+              }`}
+            >
+              <Terminal className="h-3.5 w-3.5 shrink-0" />
+              <span>Terminal ({logs.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("checkpoints")}
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1 font-mono text-xs transition ${
+                tab === "checkpoints" ? "bg-[#162b3d] text-[#22c3e6]" : "text-[#8ba5bc] hover:text-[#e1ecf5]"
+              }`}
+            >
+              <History className="h-3.5 w-3.5 shrink-0" />
+              <span>Checkpoints ({checkpoints.length})</span>
+            </button>
+          </div>
+
+          {tab === "terminal" && (
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowStdin((v) => !v)}
+                title="Toggle User Input (stdin)"
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border px-2 py-1 font-mono text-[11px] transition ${
+                  showStdin
+                    ? "border-[#22c3e6]/60 bg-[#22c3e6]/10 text-[#22c3e6]"
+                    : "border-[#1e3a52] bg-[#07131f] text-[#8ba5bc] hover:text-[#e1ecf5]"
+                }`}
+              >
+                <Keyboard className="h-3 w-3" />
+                Input
+              </button>
+              {canRunActive && (
+                <button
+                  type="button"
+                  disabled={running}
+                  onClick={handleRunActiveFile}
+                  title={`Run ${activePath}`}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-[#3ddc97]/60 bg-[#3ddc97]/15 px-2.5 py-1 font-mono text-xs font-medium text-[#3ddc97] transition hover:bg-[#3ddc97]/25 disabled:opacity-50"
+                >
+                  <Play className="h-3 w-3 shrink-0" />
+                  Run File
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {tab === "terminal" && (
-          <form onSubmit={handleSubmit} className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
-            <button
-              type="button"
-              onClick={() => setShowStdin((v) => !v)}
-              title="Toggle User Input (stdin)"
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border px-2 py-1 font-mono text-[11px] transition ${
-                showStdin
-                  ? "border-[#22c3e6]/60 bg-[#22c3e6]/10 text-[#22c3e6]"
-                  : "border-[#1e3a52] bg-[#07131f] text-[#8ba5bc] hover:text-[#e1ecf5]"
-              }`}
-            >
-              <Keyboard className="h-3 w-3" />
-              Input
-            </button>
+          <form onSubmit={handleSubmit} className="flex w-full items-center gap-1.5">
             <input
               type="text"
               value={cmdInput}
               onChange={(e) => setCmdInput(e.target.value)}
               placeholder="Allowlisted command (e.g. python calculator.py)"
-              className="min-w-0 flex-1 max-w-xs rounded border border-[#1e3a52] bg-[#07131f] px-2.5 py-1 font-mono text-xs text-[#e1ecf5] placeholder-[#5d7992] focus:border-[#22c3e6] focus:outline-none"
+              className="min-w-0 flex-1 rounded border border-[#1e3a52] bg-[#07131f] px-2.5 py-1 font-mono text-xs text-[#e1ecf5] placeholder-[#5d7992] focus:border-[#22c3e6] focus:outline-none"
             />
-            {canRunActive && (
-              <button
-                type="button"
-                disabled={running}
-                onClick={handleRunActiveFile}
-                title={`Run ${activePath}`}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border border-[#3ddc97]/60 bg-[#3ddc97]/15 px-2.5 py-1 font-mono text-xs font-medium text-[#3ddc97] transition hover:bg-[#3ddc97]/25 disabled:opacity-50"
-              >
-                <Play className="h-3 w-3 shrink-0" />
-                Run File
-              </button>
-            )}
             <button
               type="submit"
               disabled={running}
