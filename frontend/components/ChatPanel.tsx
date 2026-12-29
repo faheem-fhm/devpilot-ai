@@ -1,7 +1,7 @@
 "use client";
 
 import { Bot, Check, Send, ShieldAlert, Wrench, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChatMessage, ToolActivity } from "@/types/devpilot";
 
 interface ChatPanelProps {
@@ -22,6 +22,11 @@ export function ChatPanel({
   onApprove,
 }: ChatPanelProps) {
   const [input, setInput] = useState("");
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, awaitingApproval, activities]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -149,6 +154,7 @@ export function ChatPanel({
             ))}
           </div>
         )}
+        <div ref={bottomRef} />
       </div>
 
       {/* Prompt Input */}

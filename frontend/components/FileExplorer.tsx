@@ -32,12 +32,12 @@ export function FileExplorer({
 
   return (
     <div className="flex h-full flex-col border-r border-[#1e3a52] bg-[#0b1926]">
-      <div className="flex items-center justify-between border-b border-[#1e3a52] px-3 py-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#8ba5bc]">
-          <FolderOpen className="h-3.5 w-3.5 text-[#22c3e6]" />
-          <span>WORKSPACE</span>
+      <div className="flex items-center justify-between gap-1 border-b border-[#1e3a52] px-2.5 py-2">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold tracking-wide text-[#8ba5bc]">
+          <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[#22c3e6]" />
+          <span className="truncate">WORKSPACE</span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-0.5">
           <button
             type="button"
             onClick={() => setCreating((v) => !v)}

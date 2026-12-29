@@ -285,6 +285,9 @@ export default function WorkspacePage() {
               const path = ev.data.path as string | undefined;
               if (path && ev.data.outcome === "success") {
                 setGeneratedSet((prev) => new Set(prev).add(path));
+                setOriginalContents((prev) =>
+                  prev[path] !== undefined ? prev : { ...prev, [path]: "" }
+                );
               }
               setActivities((prev) => [
                 ...prev,
