@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Next.js
+frontend/.next/
+frontend/out/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime workspaces
+agent-engine/workspaces/

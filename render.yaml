@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: devpilot-agent-engine
+    runtime: docker
+    dockerfilePath: ./docker/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: AGENT_WORKER_SECRET
+        generateValue: true
+      - key: AI_PROVIDER
+        value: ollama
+      - key: SANDBOX_MODE
+        value: local
+      - key: ALLOWED_ORIGINS
+        value: "*"

@@ -1,0 +1,78 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import "tailwindcss";
+
+:root {
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Deep Ocean & Cyan Palette (WCAG AA compliant, 60/25/10/5% proportions) */
+  --bg-page: #07131f;          /* 60% Deep Ocean canvas - never pure black */
+  --bg-surface: #10212f;       /* 5% Harbour elevated panels & sidebars */
+  --bg-elevated: #162b3d;      /* Hover / active card elevation */
+  --bg-input: #0b1926;         /* Recessed code/input wells */
+  --border-subtle: #1e3a52;    /* Crisp hairline structural borders */
+  --border-strong: #2b4f6e;
+
+  --text-primary: #e1ecf5;     /* 25% Ice off-white - never pure white */
+  --text-secondary: #8ba5bc;   /* Muted technical labels */
+  --text-muted: #5d7992;
+
+  --accent-primary: #22c3e6;   /* 10% Cyan primary CTA & active focus */
+  --accent-hover: #3dd0f0;
+  --accent-text: #111111;      /* Dark text on bright accent buttons */
+
+  /* Semantic Status Tokens */
+  --status-success: #3ddc97;   /* Mint */
+  --status-warning: #ffb020;   /* Amber */
+  --status-danger: #ff5c5c;    /* Soft Signal Red */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Accessible keyboard focus ring */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Subtle custom scrollbars matching Deep Ocean surfaces */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-page);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
